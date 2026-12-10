@@ -1,0 +1,37 @@
+name: Publish Linux release
+on:
+  push:
+    tags:
+      - 'v*'
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify version and tests
+        run: |
+          ironwatch_version=$(python3 -c "import runpy; print(runpy.run_path('packaging/build.py')['VERSION'])")
+          test "$RELEASE_TAG" = "v$ironwatch_version"
+          python3 -m unittest discover -s tests -v
+          python3 tests/http_check.py
+          node --check static/app.js
+      - name: Build release assets
+        run: python3 packaging/build.py
+      - name: Upload and publish verified release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" --draft --verify-tag --title "IronWatch $RELEASE_TAG — Linux installers" --notes-file packaging/RELEASE_NOTES.md
+          fi
+          gh release upload "$RELEASE_TAG" dist/* --clobber
+          gh release edit "$RELEASE_TAG" --draft=false --latest

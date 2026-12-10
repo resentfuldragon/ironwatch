@@ -102,7 +102,7 @@ This mode **never instantiates the host collector**. Its API returns only `{"dem
 python3 packaging/build.py
 ```
 
-Requires `dpkg-deb` (provided by the Debian/Ubuntu `dpkg` package). The portable archive, Debian package, and checksums are written to `dist/`. GitHub Actions runs regression checks and builds these artifacts on pushes and pull requests.
+Requires `dpkg-deb` (provided by the Debian/Ubuntu `dpkg` package). The portable archive, Debian package, and checksums are written to `dist/`. GitHub Actions runs regression checks and builds these artifacts on pushes and pull requests. Version tags publish the tested packages and their checksums as a GitHub release.
 
 ## Verification
 
