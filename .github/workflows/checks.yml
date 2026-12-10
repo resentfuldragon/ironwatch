@@ -1,0 +1,24 @@
+name: Checks and Linux packages
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Python regression tests
+        run: python3 -m unittest discover -s tests -v
+      - name: HTTP integration checks
+        run: python3 tests/http_check.py
+      - name: JavaScript syntax
+        run: node --check static/app.js
+      - name: Build Linux packages
+        run: python3 packaging/build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ironwatch-linux
+          path: dist/*

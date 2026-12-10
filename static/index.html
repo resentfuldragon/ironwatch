@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101418"><title>IronWatch — Linux Diagnostics</title><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head>
+<body>
+<aside class="sidebar">
+ <a class="brand" href="#overview"><span class="brand-icon">◈</span><span>IRONWATCH<small>HARDWARE INTELLIGENCE</small></span></a>
+ <div class="station"><span class="led"></span><span id="station-name">CONNECTING</span><span class="station-tag">LINUX</span></div>
+ <div class="nav-label">WORKSPACE <span>01—07</span></div>
+ <nav aria-label="Main navigation" id="navigation"></nav>
+ <div class="sidebar-bottom"><div class="mini-label">MONITORING ENGINE</div><div><span class="led" id="engine-led"></span><span id="engine-state">Connecting</span><span class="engine-version">v1.0.2</span></div><div class="engine-note">Read-only hardware telemetry</div><div class="sidebar-rule"></div><button id="mode-switch" class="mode-button">◇ <span>Explore demo mode</span> ↗</button></div>
+</aside>
+<div class="workspace">
+ <header class="topbar"><div class="breadcrumb">WORKSPACE <span>/</span> <strong id="breadcrumb">OVERVIEW</strong></div><div class="topbar-right"><button id="source-label" title="Switch between live and demo telemetry" aria-label="Switch telemetry mode"><span class="led"></span> LIVE TELEMETRY</button><span class="vertical-rule"></span><span id="clock">--:--:-- UTC</span></div></header>
+ <main>
+  <div id="demo-banner" class="demo-banner" hidden>SIMULATION ACTIVE <span>Illustrative hardware readings. Switch to live mode to monitor this Linux host.</span><button id="exit-demo">Exit demo ↗</button></div>
+  <div id="connection-banner" class="connection-banner" hidden>Telemetry is unavailable or stale. Readings may be out of date; retrying automatically.</div>
+  <section class="page-heading"><div><div class="eyebrow">IRONWATCH / DIAGNOSTIC STATION</div><h1 id="page-title">System overview<span class="heading-dot">.</span></h1><p id="page-description">Your machine, at a glance. Every signal in one place.</p></div><div class="heading-actions"><button id="pause-button" class="button">‖ <span>Pause</span></button><button id="export-button" class="button accent">↓ <span>Export report</span></button></div></section>
+  <div id="content" aria-live="off"><div class="loading">Initializing hardware telemetry<span class="loading-dot">…</span></div></div>
+  <footer><span>IRONWATCH <b>/</b> LOCAL DIAGNOSTICS</span><span id="footer-status">INITIALIZING</span><span>DESIGNED FOR LINUX <span class="tiny-cross">✛</span></span></footer>
+ </main>
+</div>
+<dialog id="drive-dialog" aria-label="Drive SMART diagnostics"><div class="dialog-top"><div class="eyebrow">STORAGE / SMART INSPECTION</div><button id="close-dialog" aria-label="Close drive details">×</button></div><div id="drive-detail"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="app.js"></script>
+</body></html>
