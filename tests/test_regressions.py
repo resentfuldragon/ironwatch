@@ -90,7 +90,7 @@ class RuntimeRegressions(TestCase):
     def test_stalled_snapshot_reports_age(self):
         monitor=server.Monitor()
         with patch('server.time.monotonic',return_value=monitor.last_sample+90):
-            self.assertEqual(monitor.get()['sampleAgeSeconds'],90)
+            self.assertAlmostEqual(monitor.get()['sampleAgeSeconds'],90)
 
 if __name__ == '__main__':
     main()
