@@ -9,8 +9,19 @@ import tarfile
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '1.0.2'
-FILES = ('server.py','run.sh','installer.py','install.sh','install-desktop.py','README.md','BUGFIXES.md')
+VERSION = '1.0.3'
+FILES = ('server.py','run.sh','installer.py','install.sh','install-desktop.py','README.md','BUGFIXES.md','THIRD-PARTY-LICENSES.txt')
+# Stable names let https://github.com/<owner>/<repo>/releases/latest/download/<name> always
+# point at the newest release. Versioned copies are attached as well.
+STABLE_NAMES = {'tar': 'ironwatch-linux.tar.gz', 'deb': 'ironwatch-linux-all.deb'}
+
+
+def check_version():
+    """The version shown in the UI and exports must match the package version."""
+    expected = {'static/app.js': f"version:'{VERSION}'", 'static/index.html': f'>v{VERSION}<'}
+    for name, marker in expected.items():
+        if marker not in (ROOT/name).read_text():
+            raise SystemExit(f'{name} does not carry version {VERSION}; update it before building.')
 
 
 def copy_app(target):
@@ -24,8 +35,11 @@ def copy_app(target):
 
 
 def main():
+    check_version()
     dist = ROOT/'dist'
-    dist.mkdir(exist_ok=True)
+    if dist.exists():
+        shutil.rmtree(dist)
+    dist.mkdir()
     with tempfile.TemporaryDirectory(prefix='ironwatch-build-') as tmp:
         tmp = Path(tmp)
         portable = tmp/'portable/ironwatch'
@@ -48,6 +62,8 @@ def main():
         (apps/'ironwatch.desktop').write_text('[Desktop Entry]\nType=Application\nName=IronWatch\nComment=Linux hardware telemetry and drive diagnostics\nExec=ironwatch\nIcon=ironwatch\nTerminal=false\nCategories=System;Monitor;\nStartupNotify=true\n')
         icons=deb/'usr/share/icons/hicolor/scalable/apps';icons.mkdir(parents=True)
         shutil.copy2(ROOT/'static/icon.svg',icons/'ironwatch.svg')
+        docs=deb/'usr/share/doc/ironwatch';docs.mkdir(parents=True)
+        shutil.copy2(ROOT/'THIRD-PARTY-LICENSES.txt',docs/'copyright')
         deb.chmod(0o755)
         control=deb/'DEBIAN';control.mkdir()
         size=sum(p.stat().st_size for p in (deb/'usr').rglob('*') if p.is_file())//1024+1
@@ -72,8 +88,10 @@ Description: Local Linux hardware monitoring and drive diagnostics
         for path in deb.rglob('*'):
             os.utime(path,(0,0))
         subprocess.run(['dpkg-deb','--root-owner-group','--build',str(deb),str(dist/f'ironwatch_{VERSION}_all.deb')],check=True,env={**os.environ,'SOURCE_DATE_EPOCH':'0'})
-    assets=sorted([dist/f'ironwatch-{VERSION}-linux.tar.gz',dist/f'ironwatch_{VERSION}_all.deb'])
-    (dist/'SHA256SUMS').write_text(''.join(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n' for p in assets))
+    shutil.copy2(archive, dist/STABLE_NAMES['tar'])
+    shutil.copy2(dist/f'ironwatch_{VERSION}_all.deb', dist/STABLE_NAMES['deb'])
+    assets=sorted(p for p in dist.iterdir() if p.is_file())
+    (dist/'SHA256SUMS.txt').write_text(''.join(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n' for p in assets))
     print('Release files:',dist)
 
 
