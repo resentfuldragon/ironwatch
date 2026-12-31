@@ -1,37 +1,128 @@
 name: Publish Linux release
+# Builds the Linux installers, installs and runs them on clean runners, then
+# attaches them to the GitHub Release for the tag. Stable asset names
+# (ironwatch-linux-all.deb, ironwatch-linux.tar.gz, SHA256SUMS.txt) make
+# https://github.com/<owner>/<repo>/releases/latest/download/<asset> always
+# point at the newest release.
+#
+# IronWatch is Linux-only (it reads /proc, /sys and smartctl), so there is no
+# Windows or macOS installer.
 on:
   push:
     tags:
-      - 'v*'
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing version tag to (re)build and publish, e.g. v1.0.3'
+        required: true
 permissions:
   contents: read
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+env:
+  RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
 jobs:
-  release:
+  test:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        python: ['3.10', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Tag matches the app version
+        run: |
+          version=$(python3 -c "import runpy; print(runpy.run_path('packaging/build.py')['VERSION'])")
+          echo "Tag $RELEASE_TAG, app version $version"
+          test "$RELEASE_TAG" = "v$version"
+      - name: Python regression tests
+        run: python3 -m unittest discover -s tests -v
+      - name: HTTP integration checks
+        run: python3 tests/http_check.py
+      - name: JavaScript syntax
+        run: node --check static/app.js
+
+  build:
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+      - name: Build .deb and portable archive
+        run: python3 packaging/build.py
+      # ------------------------------------------------------------------
+      # CODE SIGNING GOES HERE (not set up yet: no key/certificate).
+      # Linux packages are usually signed with GPG. When a key exists, add
+      # repository secrets GPG_PRIVATE_KEY and GPG_PASSPHRASE and uncomment:
+      #
+      # - name: Sign checksums
+      #   env:
+      #     GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+      #     GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+      #   run: |
+      #     echo "$GPG_PRIVATE_KEY" | gpg --batch --import
+      #     gpg --batch --pinentry-mode loopback --passphrase "$GPG_PASSPHRASE" \
+      #         --armor --detach-sign --output dist/SHA256SUMS.txt.asc dist/SHA256SUMS.txt
+      # ------------------------------------------------------------------
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ironwatch-linux-release
+          path: dist/*
+          if-no-files-found: error
+
+  smoke-test:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        # Oldest and newest supported Ubuntu; uses each runner's own system
+        # python3, exactly as a user's machine would.
+        os: [ubuntu-22.04, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: ironwatch-linux-release
+          path: dist
+      - name: Install, launch and remove both installers
+        run: |
+          sudo apt-get update -qq
+          ./packaging/smoke_test.sh
+
+  publish:
+    needs: smoke-test
     runs-on: ubuntu-24.04
     permissions:
       contents: write
-    env:
-      RELEASE_TAG: ${{ github.ref_name }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
-      - name: Verify version and tests
-        run: |
-          ironwatch_version=$(python3 -c "import runpy; print(runpy.run_path('packaging/build.py')['VERSION'])")
-          test "$RELEASE_TAG" = "v$ironwatch_version"
-          python3 -m unittest discover -s tests -v
-          python3 tests/http_check.py
-          node --check static/app.js
-      - name: Build release assets
-        run: python3 packaging/build.py
-      - name: Upload and publish verified release
+          ref: ${{ env.RELEASE_TAG }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: ironwatch-linux-release
+          path: dist
+      - name: Upload and publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          version=${RELEASE_TAG#v}
+          sed "s/{VERSION}/$version/g" packaging/RELEASE_NOTES.md > "$RUNNER_TEMP/notes.md"
           if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release create "$RELEASE_TAG" --draft --verify-tag --title "IronWatch $RELEASE_TAG — Linux installers" --notes-file packaging/RELEASE_NOTES.md
+            gh release create "$RELEASE_TAG" --draft --verify-tag \
+              --title "IronWatch $RELEASE_TAG — Linux installers" --notes-file "$RUNNER_TEMP/notes.md"
           fi
           gh release upload "$RELEASE_TAG" dist/* --clobber
-          gh release edit "$RELEASE_TAG" --draft=false --latest
+          gh release edit "$RELEASE_TAG" --draft=false --latest --notes-file "$RUNNER_TEMP/notes.md"
+          gh release view "$RELEASE_TAG" --json assets --jq '.assets[] | "\(.name)\t\(.size)"'

@@ -18,6 +18,10 @@ jobs:
         run: node --check static/app.js
       - name: Build Linux packages
         run: python3 packaging/build.py
+      - name: Install, launch and remove both installers
+        run: |
+          sudo apt-get update -qq
+          ./packaging/smoke_test.sh
       - uses: actions/upload-artifact@v4
         with:
           name: ironwatch-linux

@@ -1,4 +1,4 @@
-# IronWatch 1.0.2
+# IronWatch 1.0.3
 
 A local Linux monitoring app in an industrial amber HUD style. Includes CPU, GPU, memory, drive health, network, and system-journal views, live graphs, a searchable journal, pause/resume, JSON exports, and SMART inspection dialogs.
 
@@ -8,60 +8,64 @@ The interface uses the supplied gunmetal palette, JetBrains Mono, and IBM Plex S
 
 ## Install
 
+IronWatch runs on **Linux only**. It reads the Linux kernel's `/proc` and `/sys` files and Linux tools such as `smartctl`, so there is no Windows or macOS version. You don't need any developer tools or build steps.
+
+| Your system | Download |
+| --- | --- |
+| Ubuntu, Debian, Linux Mint | **[ironwatch-linux-all.deb](https://github.com/resentfuldragon/ironwatch/releases/latest/download/ironwatch-linux-all.deb)** |
+| Any other Linux (no sudo needed) | **[ironwatch-linux.tar.gz](https://github.com/resentfuldragon/ironwatch/releases/latest/download/ironwatch-linux.tar.gz)** |
+| Checksums | [SHA256SUMS.txt](https://github.com/resentfuldragon/ironwatch/releases/latest/download/SHA256SUMS.txt) |
+
+These links always fetch the newest release.
+
 ### Ubuntu / Debian / Linux Mint
 
-1. Download **[ironwatch_1.0.2_all.deb](https://github.com/resentfuldragon/ironwatch/releases/download/v1.0.2/ironwatch_1.0.2_all.deb)**.
-2. Open it with your Software Installer and choose **Install**, or run:
+1. Download **ironwatch-linux-all.deb** from the link above.
+2. Double-click it, then choose **Install** in your Software Installer. Or, in a terminal, run:
 
    ```bash
    cd ~/Downloads
-   sudo apt install ./ironwatch_1.0.2_all.deb
+   sudo apt install ./ironwatch-linux-all.deb
    ```
 
-3. Open your application menu, search for **IronWatch**, and click the amber diamond icon. Pin it to your dock if you like.
+3. Open your application menu, search for **IronWatch** and click the amber diamond icon.
 
-Requires Python 3.10+ (for example Ubuntu 22.04+ or Debian 12+). The package installs the launcher and recommends smartmontools. You can delete the downloaded package afterward.
+You can delete the downloaded file afterwards. To update, install the newer `.deb` the same way.
 
-### Other Linux distributions
+### Any other Linux distribution (no sudo)
 
-Install Python 3.10+ and a modern web browser, then download **[ironwatch-1.0.2-linux.tar.gz](https://github.com/resentfuldragon/ironwatch/releases/download/v1.0.2/ironwatch-1.0.2-linux.tar.gz)** and run:
+1. Download **ironwatch-linux.tar.gz** from the link above.
+2. In a terminal, run:
 
-```bash
-cd ~/Downloads
-tar -xzf ironwatch-1.0.2-linux.tar.gz
-cd ironwatch
-./install.sh
-```
+   ```bash
+   cd ~/Downloads
+   tar -xzf ironwatch-linux.tar.gz
+   cd ironwatch
+   ./install.sh
+   ```
 
-**No sudo needed.** The installer copies the app to `~/.local/share/ironwatch` (or your `XDG_DATA_HOME`) and adds its application-menu icon. You can delete the extracted download afterward. Running the installer again upgrades the managed installation.
+3. Open your application menu and click **IronWatch**.
 
-Chromium or Google Chrome opens a dedicated app window. Otherwise, your default browser opens. The app is a local web interface, not a GTK/Qt application. Desktop mode chooses a free port. Closing a dedicated Chromium window stops the server; with a default-browser fallback, closing the browser tab does not stop the server. No boot-time service is installed.
+The installer copies the app to `~/.local/share/ironwatch` (or your `XDG_DATA_HOME`) and adds the menu entry and icon. You can delete the extracted folder afterwards. Running `./install.sh` from a newer download upgrades it.
 
-Checksums are available in [SHA256SUMS](https://github.com/resentfuldragon/ironwatch/releases/download/v1.0.2/SHA256SUMS).
+### What you need
+
+- **Python 3.10 or newer.** It is already installed on Ubuntu 22.04+, Debian 12+, Linux Mint 21+, Fedora and most desktop distributions. The `.deb` installs it automatically if it is missing.
+- **A web browser.** IronWatch shows its dashboard in a browser. Chromium or Google Chrome opens it in a dedicated app window; otherwise your default browser opens a tab.
+- **Optional:** `smartmontools` for drive-health (SMART) readings. The `.deb` recommends it, and you can also install it with `sudo apt install smartmontools`.
+
+The installers are self-contained. Nothing is downloaded from GitHub or anywhere else during installation or while IronWatch runs; the dashboard, fonts and icon all ship inside the package. (On Debian/Ubuntu, `apt` may fetch Python or `xdg-utils` from your distribution's own servers if they are missing.)
+
+Desktop mode picks a free local port. Closing a dedicated Chromium window stops IronWatch. With a regular browser tab, closing the tab does not stop it. No boot-time service is installed.
 
 ### Uninstall
 
-Debian package:
+- `.deb` install: remove **IronWatch** in your Software app, or run `sudo apt remove ironwatch`.
+- No-sudo install: run
 
-```bash
-sudo apt remove ironwatch
-```
-
-Per-user installation:
-
-```bash
-python3 "${XDG_DATA_HOME:-$HOME/.local/share}/ironwatch/installer.py" --uninstall
-```
-
-### Run from source
-
-No Python dependencies or build step are required:
-
-```bash
-./run.sh --desktop
-```
-
-For browser-only use, run `./run.sh` and visit `http://127.0.0.1:3000`. Use `--port 3002` if needed. `python3 install-desktop.py` remains available for a shortcut pointing directly at the source folder; that shortcut requires keeping the folder in place.
+  ```bash
+  python3 "${XDG_DATA_HOME:-$HOME/.local/share}/ironwatch/installer.py" --uninstall
+  ```
 
 ## Real telemetry and hardware access
 
@@ -96,13 +100,36 @@ The provided hosted design preview runs with:
 
 This mode **never instantiates the host collector**. Its API returns only `{"demoOnly": true}`; all sample data is generated in the browser. Live mode cannot be enabled in this preview. The downloadable app defaults to real local telemetry.
 
-## Build packages
+## Run and build from source
+
+No Python packages or build step are needed to run from a checkout:
 
 ```bash
-python3 packaging/build.py
+./run.sh --desktop
 ```
 
-Requires `dpkg-deb` (provided by the Debian/Ubuntu `dpkg` package). The portable archive, Debian package, and checksums are written to `dist/`. GitHub Actions runs regression checks and builds these artifacts on pushes and pull requests. Version tags publish the tested packages and their checksums as a GitHub release.
+For browser-only use, run `./run.sh` and visit `http://127.0.0.1:3000`. Use `--port 3002` if needed. `python3 install-desktop.py` adds a menu shortcut that points directly at the source folder, so you must keep that folder in place.
+
+To build the installers yourself:
+
+```bash
+python3 packaging/build.py          # writes dist/ (needs dpkg-deb, from the dpkg package)
+./packaging/smoke_test.sh           # installs both packages, starts the app, uninstalls (uses sudo for the .deb)
+```
+
+`dist/` then contains `ironwatch-linux-all.deb`, `ironwatch-linux.tar.gz`, versioned copies of both, and `SHA256SUMS.txt`.
+
+### Releasing
+
+The version is set in `packaging/build.py` (`VERSION`) and shown in `static/index.html` and `static/app.js`. The build refuses to run if they differ. To publish a release, update all three, merge to `main`, then push a matching tag:
+
+```bash
+git tag v1.0.4 && git push origin v1.0.4
+```
+
+`.github/workflows/release.yml` runs the tests, builds the packages, installs and launches them on clean Ubuntu 22.04 and 24.04 runners, and attaches them to the GitHub Release for that tag. It can also be re-run for an existing tag from **Actions → Publish Linux release → Run workflow**. The workflow marks where a signing step can be added later.
+
+Third-party components bundled in the installers, and their licences, are listed in `THIRD-PARTY-LICENSES.txt`.
 
 ## Verification
 

@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 MARKER = '.ironwatch-install'
-FILES = ('server.py', 'run.sh', 'installer.py', 'install.sh', 'install-desktop.py', 'README.md', 'BUGFIXES.md')
+FILES = ('server.py', 'run.sh', 'installer.py', 'install.sh', 'install-desktop.py', 'README.md', 'BUGFIXES.md', 'THIRD-PARTY-LICENSES.txt')
 
 
 def main():
